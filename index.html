@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vertical Interactive Skills Mindmap</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: auto;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(59, 130, 246, 0.6);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite, pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .background-grid {
+            position: fixed;
+            inset: 0;
+            opacity: 0.1;
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(168, 85, 247, 0.15) 0%, transparent 50%);
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+            padding: 20px 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            padding: 0 20px;
+        }
+
+        .header p {
+            color: #d1d5db;
+            font-size: 0.875rem;
+            padding: 0 20px;
+        }
+
+        .instructions {
+            position: fixed;
+            top: 32px;
+            right: 32px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            border-radius: 12px;
+            padding: 16px;
+            max-width: 320px;
+            color: white;
+            font-size: 0.875rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        .instructions h3 {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .instructions ul {
+            list-style: none;
+            font-size: 0.75rem;
+        }
+
+        .instructions li {
+            margin-bottom: 4px;
+        }
+
+        .mindmap-container {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            padding: 180px 20px 50px 20px;
+            z-index: 5;
+            overflow-x: auto;
+        }
+
+        .skill-node.level-0 .node-circle {
+            min-width: 300px;
+            max-width: 300px;
+        }
+
+        .skill-node.level-1 .node-circle {
+            min-width: 200px;
+            max-width: 200px;
+        }
+
+        .skill-node.level-2 .node-circle {
+            min-width: 150px;
+            max-width: 150px;
+        }
+
+        .skill-node {
+            position: absolute;
+            transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            z-index: 10;
+            opacity: 0;
+            animation: slideIn 0.8s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.5) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .node-circle {
+            border-radius: 16px;
+            backdrop-filter: blur(16px);
+            background-opacity: 0.9;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            margin: 20px;
+        }
+
+        .node-circle::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent);
+            border-radius: 16px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .skill-node:hover .node-circle::before {
+            opacity: 1;
+        }
+
+        .skill-node:hover {
+            transform: scale(1.05) translateY(-5px);
+            z-index: 20;
+        }
+
+        .skill-node:hover .node-circle {
+            box-shadow: 0 25px 50px -12px rgba(6, 182, 212, 0.25);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .skill-node.level-0 .node-circle {
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 24px;
+        }
+
+        .skill-node.level-1 .node-circle {
+            background: linear-gradient(135deg, #3b82f6, #06b6d4);
+            font-size: 0.875rem;
+            padding: 20px 10px;
+        }
+
+        .skill-node.level-2 .node-circle {
+            background: linear-gradient(135deg, #06b6d4, #10b981);
+            font-size: 0.75rem;
+            padding: 16px;
+        }
+
+        .node-icon {
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 8px;
+            transition: color 0.3s ease;
+            font-size: 1.5em;
+        }
+
+        .skill-node:hover .node-icon {
+            color: white;
+        }
+
+        .node-text {
+            color: white;
+            font-weight: 500;
+            line-height: 1.4;
+            position: relative;
+            z-index: 10;
+        }
+
+        .expand-indicator {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .skill-node:hover .expand-indicator {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .connection-line {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5; /* Ensure lines are above background but below nodes */
+        }
+
+        .connection-line svg {
+            position: absolute;
+            overflow: visible;
+        }
+
+        .connection-line path {
+            fill: none;
+            stroke-width: 5;
+            stroke-opacity: 1;
+            filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.4));
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        .connection-line.level-1 path {
+            stroke: #3B82F6; /* Solid color for clarity */
+            stroke-width: 6;
+        }
+
+        .connection-line.level-2 path {
+            stroke: #10B981; /* Solid color for microskills */
+            stroke-width: 4;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .tooltip {
+            position: fixed;
+            z-index: 50;
+            max-width: 384px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(16px);
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transform: translateX(-50%) translateY(-100%);
+            transition: all 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        .tooltip-title {
+            color: #1f2937;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .tooltip-id {
+            font-size: 0.875rem;
+            color: #2563eb;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .tooltip-details {
+            font-size: 0.875rem;
+            color: #4b5563;
+            line-height: 1.5;
+        }
+
+        .tooltip-hint {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .skill-node.level-1 {
+            margin: 20px;
+        }
+
+        .skill-node.level-2 {
+            margin: 15px;
+        }
+
+        .skill-node.has-children .node-circle {
+            animation: slideIn 0.8s ease-out forwards, nodePulse 3s ease-in-out infinite;
+        }
+
+        @keyframes nodePulse {
+            0%, 100% {
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            }
+            50% {
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 10px rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .instructions {
+                display: none;
+            }
+            
+            .mindmap-container {
+                padding: 120px 20px 50px 20px;
+            }
+            
+            .skill-node.level-0 .node-circle {
+                min-width: 250px;
+                max-width: 250px;
+                font-size: 0.875rem;
+                padding: 20px;
+            }
+            
+            .skill-node.level-1 .node-circle {
+                min-width: 180px;
+                max-width: 180px;
+                font-size: 0.75rem;
+                padding: 16px;
+            }
+            
+            .skill-node.level-2 .node-circle {
+                min-width: 140px;
+                max-width: 140px;
+                font-size: 0.625rem;
+                padding: 14px;
+            }
+            
+            .node-circle {
+                margin: 15px;
+            }
+            
+            .skill-node.level-1 {
+                margin: 15px;
+            }
+            
+            .skill-node.level-2 {
+                margin: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+    <div class="background-grid"></div>
+    <div class="header">
+        <h1>Skills Mindmap</h1>
+        <p>Click nodes to explore • Hover for details • Interactive learning journey</p>
+    </div>
+    <div class="instructions">
+        <h3>How to Navigate:</h3>
+        <ul>
+            <li>• Click the center node to start</li>
+            <li>• Hover over nodes for details</li>
+            <li>• Click expanded nodes to collapse</li>
+            <li>• Explore the skill tree vertically</li>
+        </ul>
+    </div>
+    <div class="mindmap-container" id="mindmap"></div>
+    <div class="tooltip" id="tooltip">
+        <div class="tooltip-title" id="tooltip-title"></div>
+        <div class="tooltip-id" id="tooltip-id"></div>
+        <div class="tooltip-details" id="tooltip-details"></div>
+        <div class="tooltip-hint" id="tooltip-hint"></div>
+    </div>
+    <svg style="position: absolute; width: 0; height: 0;">
+        <defs>
+            <marker id="arrow-1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#3B82F6" />
+            </marker>
+            <marker id="arrow-2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#10B981" />
+            </marker>
+        </defs>
+    </svg>
+
+    <script>
+        const skillsData = {
+            "name": "Electronic Product Integration Engineer/Technician",
+            "children": [
+                {
+                    "name": "Voltage, Current, Analog vs digital signal flow",
+                    "children": [
+                        {"name": "Identify and manage power domains", "type": "micro", "skill_id": "VIBASICS.1", "details": "5V, 3.3V, 1.8V, Analog vs Digital, Isolation practices"},
+                        {"name": "Estimate total current and power budget", "type": "micro", "skill_id": "VIBASICS.2", "details": "Current summation, peak vs average draw, derating"},
+                        {"name": "Select wire gauge or PCB trace width", "type": "micro", "skill_id": "VIBASICS.3", "details": "IPC-2221 standard, thermal limits, trace calculators"},
+                        {"name": "Apply grounding and return path design principles", "type": "micro", "skill_id": "VIBASICS.4", "details": "Star grounding, return integrity, ground pours"},
+                        {"name": "Ensure separation between power and signal paths", "type": "micro", "skill_id": "VIBASICS.5", "details": "Layout zoning, sensitive analog routing, cross-talk prevention"},
+                        {"name": "Integrate DC-DC converters and LDOs", "type": "micro", "skill_id": "VIBASICS.6", "details": "Bypass capacitor placement, layout from datasheets, stability loop considerations"},
+                        {"name": "Calculate and mitigate IR drops", "type": "micro", "skill_id": "VIBASICS.7", "details": "Voltage drop on traces/cables, connector resistance"},
+                        {"name": "Select appropriate power connectors", "type": "micro", "skill_id": "VIBASICS.8", "details": "Based on voltage, current, locking mechanism, reliability"},
+                        {"name": "Implement power protection circuits", "type": "micro", "skill_id": "VIBASICS.9", "details": "TVS diodes, Fuses, Reverse polarity circuits"},
+                        {"name": "Design power sequencing for multi-voltage systems", "type": "micro", "skill_id": "VIBASICS.10", "details": "Enable control, power-good signals, timing analysis"},
+                        {"name": "Plan for thermal dissipation on power traces and components", "type": "micro", "skill_id": "VIBASICS.11", "details": "Use of copper planes, via stitching, heatsinks"},
+                        {"name": "Address EMI/EMC concerns in power layout", "type": "micro", "skill_id": "VIBASICS.12", "details": "Filter beads, tight loops, proper decoupling"}
+                    ],
+                    "type": "core"
+                },
+                {
+                    "name": "Technical drawing reading, connector identification",
+                    "children": [
+                        {"name": "Reading technical drawings", "type": "micro", "skill_id": "INTDOCS.01", "details": "Understand title block, symbols, and projections"},
+                        {"name": "BOM interpretation", "type": "micro", "skill_id": "INTDOCS.02", "details": "Cross-reference item codes with drawing callouts"},
+                        {"name": "Wiring diagram reading", "type": "micro", "skill_id": "INTDOCS.03", "details": "Trace connections and identify signal/power paths"},
+                        {"name": "Connector identification", "type": "micro", "skill_id": "INTDOCS.04", "details": "Identify connectors by type, pin count, and gender"},
+                        {"name": "Cable and wire code decoding", "type": "micro", "skill_id": "INTDOCS.05", "details": "Decode color coding, shield type, and core count from labels"},
+                        {"name": "Cross-verifying documentation", "type": "micro", "skill_id": "INTDOCS.06", "details": "Match wiring with connector part numbers and datasheets"}
+                    ],
+                    "type": "core"
+                },
+                {
+                    "name": "Cable types, current rating, derating principles",
+                    "children": [
+                        {"name": "Identify and classify cables by type and purpose", "type": "micro", "skill_id": "CABROUTE.01", "details": "Power cables vs signal cables; Material-based categorization; Purpose-based selection"},
+                        {"name": "Interpret cable specifications and datasheets", "type": "micro", "skill_id": "CABROUTE.02", "details": "Voltage rating; Current capacity; Shielding type; Jacket material"},
+                        {"name": "Understand and evaluate cable losses in power routing", "type": "micro", "skill_id": "CABROUTE.03", "details": "Power loss estimation (AC/DC); Cable resistance calculation; Measuring losses"},
+                        {"name": "Recognize and mitigate signal integrity issues in cable routing", "type": "micro", "skill_id": "CABROUTE.04", "details": "Signal coupling; Crosstalk effects; Differential vs single-ended signaling"},
+                        {"name": "Measure and validate digital signal quality across cables", "type": "micro", "skill_id": "CABROUTE.05", "details": "Eye diagrams; Signal rise/fall time; Reflections and termination checks"},
+                        {"name": "Execute proper cable routing and physical installation in enclosure", "type": "micro", "skill_id": "CABROUTE.06", "details": "Cable bend radius; Routing paths; Heat considerations"},
+                        {"name": "Apply cable arresting and strain relief techniques", "type": "micro", "skill_id": "CABROUTE.07", "details": "Clamps and ties; Cable loops; Stress relief practices"},
+                        {"name": "Ensure cable setup meets environmental standard requirements", "type": "micro", "skill_id": "CABROUTE.08", "details": "IP ratings; Dust/water resistance; Temperature and vibration considerations"},
+                        {"name": "Implement EMI/EMC compliance practices in cable layout", "type": "micro", "skill_id": "CABROUTE.09", "details": "Shielded cables; Grounding strategy; Cable separation techniques"},
+                        {"name": "Apply adhesive or glue usage guidelines for cable and connector reliability", "type": "micro", "skill_id": "CABROUTE.10", "details": "Glue selection; Application methods; Mechanical reliability considerations"}
+                    ],
+                    "type": "core"
+                },
+                {
+                    "name": "Electro-mechanical assembly, interface matching",
+                    "children": [
+                        {"name": "Interpreting mechanical and electrical assembly drawings and BOMs", "type": "micro", "skill_id": "ELECINT.01", "details": null},
+                        {"name": "Understanding connector types, pinouts, and mechanical interlocks", "type": "micro", "skill_id": "ELECINT.02", "details": null},
+                        {"name": "Cable routing for power, signal, and RF subsystems", "type": "micro", "skill_id": "ELECINT.03", "details": null},
+                        {"name": "Proper grounding and EMI shielding methods during integration", "type": "micro", "skill_id": "ELECINT.04", "details": null},
+                        {"name": "Fastening methods using torque wrench and other precision tools", "type": "micro", "skill_id": "ELECINT.05", "details": null},
+                        {"name": "Mounting and securing electronic modules on mechanical frames", "type": "micro", "skill_id": "ELECINT.06", "details": null},
+                        {"name": "Integration of cooling mechanisms – fans, heat sinks, and thermal pads", "type": "micro", "skill_id": "ELECINT.07", "details": null},
+                        {"name": "Soldering, crimping, and wire termination standards for harnesses", "type": "micro", "skill_id": "ELECINT.08", "details": null},
+                        {"name": "Integration of RF connectors, antennas, and waveguides", "type": "micro", "skill_id": "ELECINT.09", "details": null},
+                        {"name": "Power line integrity check – AC/DC routing, load path continuity", "type": "micro", "skill_id": "ELECINT.10", "details": null},
+                        {"name": "Analog/digital interface validation during sub-assembly testing", "type": "micro", "skill_id": "ELECINT.11", "details": null},
+                        {"name": "Use of high-end mechanical instruments – torque gauges, calipers, alignment jigs", "type": "micro", "skill_id": "ELECINT.12", "details": null},
+                        {"name": "Functional verification of mechanical movements (hinges, sliders, mounts)", "type": "micro", "skill_id": "ELECINT.13", "details": null},
+                        {"name": "Environmental sealing – gaskets, adhesives, and conformal coatings", "type": "micro", "skill_id": "ELECINT.14", "details": null},
+                        {"name": "Static discharge protection (ESD-safe practices) during assembly", "type": "micro", "skill_id": "ELECINT.15", "details": null},
+                        {"name": "System power-on tests with step-by-step diagnostics and log capture", "type": "micro", "skill_id": "ELECINT.16", "details": null},
+                        {"name": "Debugging interface-level faults (e.g., UART, SPI, I2C, Ethernet)", "type": "micro", "skill_id": "ELECINT.17", "details": null},
+                        {"name": "Vibration and mechanical stress checks post integration", "type": "micro", "skill_id": "ELECINT.18", "details": null},
+                        {"name": "Documentation of test results and defect reporting workflows", "type": "micro", "skill_id": "ELECINT.19", "details": null},
+                        {"name": "Final QA inspection and readiness verification for deployment", "type": "micro", "skill_id": "ELECINT.20", "details": null}
+                    ],
+                    "type": "core"
+                },
+                {
+                    "name": "Ground loops, shielding, EMI/EMC basics",
+                    "children": [
+                        {"name": "Understanding Grounding Concepts: Signal vs Chassis Ground", "type": "micro", "skill_id": "GNDING.01", "details": null},
+                        {"name": "Identifying and Preventing Ground Loops", "type": "micro", "skill_id": "GNDING.02", "details": null},
+                        {"name": "Grounding in AC vs DC Signal Routing", "type": "micro", "skill_id": "GNDING.03", "details": null},
+                        {"name": "Importance of Low-Impedance Ground Paths", "type": "micro", "skill_id": "GNDING.04", "details": null},
+                        {"name": "Planning Ground Cable Routing Across Units", "type": "micro", "skill_id": "GNDING.05", "details": null},
+                        {"name": "Different Types of Shielding: Electric, Magnetic, and Mixed", "type": "micro", "skill_id": "GNDING.06", "details": null},
+                        {"name": "Shielding Techniques for Analog Signals", "type": "micro", "skill_id": "GNDING.07", "details": null},
+                        {"name": "Shielding Techniques for High-Speed Digital Signals", "type": "micro", "skill_id": "GNDING.08", "details": null},
+                        {"name": "Shielding Techniques for RF and Microwave Signals", "type": "micro", "skill_id": "GNDING.09", "details": null},
+                        {"name": "Connecting Shields: One-End vs Two-End Termination", "type": "micro", "skill_id": "GNDING.10", "details": null},
+                        {"name": "Measuring Ground Loop Current and Voltage", "type": "micro", "skill_id": "GNDING.11", "details": null},
+                        {"name": "Using Oscilloscopes to Detect Ground Noise", "type": "micro", "skill_id": "GNDING.12", "details": null},
+                        {"name": "Using Spectrum Analyzers for EMI Detection", "type": "micro", "skill_id": "GNDING.13", "details": null},
+                        {"name": "Evaluating Signal Integrity Relative to Local Ground", "type": "micro", "skill_id": "GNDING.14", "details": null},
+                        {"name": "Noise Impact on Single-Ended Signal Transmission", "type": "micro", "skill_id": "GNDING.15", "details": null},
+                        {"name": "Noise Impact on Differential Signal Transmission", "type": "micro", "skill_id": "GNDING.16", "details": null},
+                        {"name": "Measuring Noise at IC Power and Ground Pins", "type": "micro", "skill_id": "GNDING.17", "details": null},
+                        {"name": "Calculating and Validating Noise Margins for Digital ICs", "type": "micro", "skill_id": "GNDING.18", "details": null},
+                        {"name": "Grounding Techniques in Multiboard Systems", "type": "micro", "skill_id": "GNDING.19", "details": null},
+                        {"name": "Ensuring Isolation vs Common Ground in Mixed-Signal Systems", "type": "micro", "skill_id": "GNDING.20", "details": null},
+                        {"name": "Use of Ferrite Beads, Isolation Transformers, and Common-Mode Chokes", "type": "micro", "skill_id": "GNDING.21", "details": null},
+                        {"name": "Ground Plane Design in PCBs for EMI Reduction", "type": "micro", "skill_id": "GNDING.22", "details": null},
+                        {"name": "Interpreting EMC Test Results Related to Grounding", "type": "micro", "skill_id": "GNDING.23", "details": null},
+                        {"name": "Best Practices for EMI/EMC Compliance at Integration Level", "type": "micro", "skill_id": "GNDING.24", "details": null}
+                    ],
+                    "type": "core"
+                },
+                {
+                    "name": "Use of DMM, oscilloscope, signal generators",
+                    "children": [
+                        {"name": "Understanding measurement roles and limitations of a DMM", "type": "micro", "skill_id": "ELECINSDMM.01", "details": null},
+                        {"name": "Identifying and labeling front panel controls of a DMM", "type": "micro", "skill_id": "ELECINSDMM.02", "details": null},
+                        {"name": "Selecting proper voltage, current, and resistance range", "type": "micro", "skill_id": "ELECINSDMM.03", "details": null},
+                        {"name": "Performing continuity and diode tests using DMM", "type": "micro", "skill_id": "ELECINSDMM.04", "details": null},
+                        {"name": "Measuring DC and AC voltage accurately", "type": "micro", "skill_id": "ELECINSDMM.05", "details": null},
+                        {"name": "Measuring current in low and high current paths", "type": "micro", "skill_id": "ELECINSDMM.06", "details": null},
+                        {"name": "Measuring resistance and verifying resistor values", "type": "micro", "skill_id": "ELECINSDMM.07", "details": null},
+                        {"name": "Checking power line voltages and ground integrity", "type": "micro", "skill_id": "ELECINSDMM.08", "details": null},
+                        {"name": "Understanding measurement error and resolution", "type": "micro", "skill_id": "ELECINSDMM.09", "details": null},
+                        {"name": "Documenting DMM-based test results in integration test reports", "type": "micro", "skill_id": "ELECINSDMM.10", "details": null},
+                        {"name": "Following safety precautions when measuring high voltages", "type": "micro", "skill_id": "ELECINSDMM.11", "details": null},
+                        {"name": "Inspecting DMM probes, fuses, and casing before use", "type": "micro", "skill_id": "ELECINSDMM.12", "details": null},
+                        {"name": "Recognizing CAT rating and fuse ratings for safe application", "type": "micro", "skill_id": "ELECINSDMM.13", "details": null},
+                        {"name": "Selecting appropriate DMM features for a specific application", "type": "micro", "skill_id": "ELECINSDMM.14", "details": null},
+                        {"name": "Identifying limitations of budget vs advanced DMMs in testing", "type": "micro", "skill_id": "ELECINSDMM.15", "details": null}
+                    ],
+                    "type": "core"
+                }
+            ],
+            "type": "role"
+        };
+            
+        class VerticalSkillsMindmap {
+            constructor() {
+                this.container = document.getElementById('mindmap');
+                this.tooltip = document.getElementById('tooltip');
+                this.expandedNodes = new Set();
+                this.nodes = new Map();
+                this.connections = [];
+                this.nodePositions = new Map();
+                this.animatingNodes = new Set();
+                this.currentExpandedCoreSkill = null;
+                
+                this.init();
+            }
+
+            init() {
+                this.createParticles();
+                this.calculatePositions();
+                this.renderTree();
+                this.setupEventListeners();
+            }
+
+            createParticles() {
+                const particlesContainer = document.getElementById('particles');
+                for (let i = 0; i < 30; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 6 + 's';
+                    particle.style.animationDuration = (4 + Math.random() * 4) + 's';
+                    particlesContainer.appendChild(particle);
+                }
+            }
+
+            calculatePositions() {
+                const startX = window.innerWidth / 2;
+                const startY = 180;
+                this.calculateNodePosition(skillsData, startX, startY, 0, null);
+            }
+
+            calculateNodePosition(nodeData, x, y, level, parentId) {
+                const nodeId = this.generateNodeId(nodeData.name);
+                const isCoreSkill = nodeData.type === 'core';
+                
+                const shouldShowChildren = this.expandedNodes.has(nodeId) && 
+                                        (!isCoreSkill || 
+                                        nodeId === this.currentExpandedCoreSkill || 
+                                        level === 0);
+                
+                this.nodePositions.set(nodeId, { x, y, level, data: nodeData, parentId });
+
+                if (shouldShowChildren && nodeData.children) {
+                    let childY = y + (level === 0 ? 250 : 200);
+                    
+                    const nodeWidth = level === 0 ? 300 : level === 1 ? 200 : 150;
+                    const margin = level === 0 ? 40 : level === 1 ? 30 : 20;
+                    const totalNodeWidth = nodeWidth + margin;
+                    
+                    const childrenWidth = nodeData.children.length * totalNodeWidth;
+                    
+                    const minX = 50 + (nodeWidth / 2);
+                    const maxX = window.innerWidth - 50 - (nodeWidth / 2);
+                    const maxWidth = maxX - minX;
+                    
+                    let startX = x - (childrenWidth / 2);
+                    
+                    if (startX < minX) {
+                        startX = minX;
+                    } else if (startX + childrenWidth > maxX) {
+                        startX = maxX - childrenWidth;
+                    }
+                    
+                    const spacing = Math.min(totalNodeWidth, maxWidth / Math.max(1, nodeData.children.length));
+                    
+                    nodeData.children.forEach((child, index) => {
+                        let childX = startX + (index * spacing) + (spacing / 2);
+                        
+                        childX = Math.max(minX, Math.min(childX, maxX));
+                        
+                        this.calculateNodePosition(child, childX, childY, level + 1, nodeId);
+                    });
+                }
+            }
+
+            renderTree() {
+                this.connections.forEach(conn => conn.remove());
+                this.connections = [];
+
+                const nodesToKeep = new Set();
+
+                this.nodePositions.forEach((position, nodeId) => {
+                    nodesToKeep.add(nodeId);
+                    
+                    if (!this.nodes.has(nodeId)) {
+                        this.renderNode(position.data, position.x, position.y, position.level, position.parentId);
+                    } else {
+                        const node = this.nodes.get(nodeId);
+                        if (node) {
+                            node.element.style.left = (position.x - (position.level === 0 ? 150 : position.level === 1 ? 100 : 75)) + 'px';
+                            node.element.style.top = position.y + 'px';
+                            
+                            if (this.animatingNodes.has(nodeId)) {
+                                node.element.style.animation = 'none';
+                                node.element.offsetHeight;
+                                node.element.style.animation = 'slideIn 0.8s ease-out forwards';
+                                this.animatingNodes.delete(nodeId);
+                            }
+                            
+                            if (position.data.children && position.data.children.length > 0) {
+                                const indicator = node.element.querySelector('.expand-indicator');
+                                if (indicator) {
+                                    indicator.textContent = this.expandedNodes.has(nodeId) ? '−' : '+';
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (position.parentId) {
+                        const parentPos = this.nodePositions.get(position.parentId);
+                        if (parentPos) {
+                            this.drawConnection(parentPos.x, parentPos.y, position.x, position.y, position.level);
+                        }
+                    }
+                });
+
+                this.nodes.forEach((node, nodeId) => {
+                    if (!nodesToKeep.has(nodeId)) {
+                        node.element.remove();
+                        this.nodes.delete(nodeId);
+                    }
+                });
+            }
+
+            renderNode(nodeData, x, y, level, parentId) {
+                const nodeId = this.generateNodeId(nodeData.name);
+                const isExpanded = this.expandedNodes.has(nodeId);
+                
+                const nodeElement = document.createElement('div');
+                nodeElement.className = `skill-node level-${level}`;
+                nodeElement.id = nodeId;
+                
+                if (nodeData.children && nodeData.children.length > 0) {
+                    nodeElement.classList.add('has-children');
+                }
+
+                const nodeWidth = level === 0 ? 300 : level === 1 ? 200 : 150;
+                nodeElement.style.left = (x - (nodeWidth / 2)) + 'px';
+                nodeElement.style.top = y + 'px';
+                nodeElement.style.animationDelay = (level * 0.1) + 's';
+
+                const circle = document.createElement('div');
+                circle.className = 'node-circle';
+
+                const icon = document.createElement('div');
+                icon.className = 'node-icon';
+                icon.textContent = this.getIconForSkill(nodeData.name);
+                circle.appendChild(icon);
+
+                const text = document.createElement('div');
+                text.className = 'node-text';
+                text.textContent = nodeData.name;
+                circle.appendChild(text);
+
+                if (nodeData.children && nodeData.children.length > 0) {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'expand-indicator';
+                    indicator.textContent = isExpanded ? '−' : '+';
+                    circle.appendChild(indicator);
+                }
+
+                nodeElement.appendChild(circle);
+                this.addNodeEventListeners(nodeElement, nodeData);
+
+                this.nodes.set(nodeId, {
+                    element: nodeElement,
+                    data: nodeData,
+                    x: x,
+                    y: y,
+                    level: level
+                });
+
+                this.container.appendChild(nodeElement);
+            }
+
+            drawConnection(x1, y1, x2, y2, level) {
+                const startNodeId = this.findNodeIdByPosition(x1, y1);
+                const endNodeId = this.findNodeIdByPosition(x2, y2);
+                
+                const startNode = startNodeId ? this.nodes.get(startNodeId) : null;
+                const endNode = endNodeId ? this.nodes.get(endNodeId) : null;
+                
+                if (!startNode || !endNode) return; // Skip if nodes are not rendered
+                
+                const actualX1 = parseFloat(startNode.element.style.left) + startNode.element.offsetWidth / 2;
+                const actualY1 = parseFloat(startNode.element.style.top) + startNode.element.offsetHeight;
+                const actualX2 = parseFloat(endNode.element.style.left) + endNode.element.offsetWidth / 2;
+                const actualY2 = parseFloat(endNode.element.style.top);
+                
+                // Calculate SVG container bounds
+                const minX = Math.min(actualX1, actualX2);
+                const maxX = Math.max(actualX1, actualX2);
+                const minY = Math.min(actualY1, actualY2);
+                const maxY = Math.max(actualY1, actualY2);
+                
+                const line = document.createElement('div');
+                line.className = `connection-line level-${level}`;
+                line.style.left = minX + 'px';
+                line.style.top = minY + 'px';
+                line.style.width = (maxX - minX) + 'px';
+                line.style.height = (maxY - minY) + 'px';
+                
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('width', maxX - minX);
+                svg.setAttribute('height', maxY - minY);
+                
+                const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                // Use straight line for simplicity and clarity
+                const pathData = `M ${actualX1 - minX} ${actualY1 - minY} L ${actualX2 - minX} ${actualY2 - minY}`;
+                pathElement.setAttribute('d', pathData);
+                pathElement.setAttribute('marker-end', `url(#arrow-${level})`);
+                
+                svg.appendChild(pathElement);
+                line.appendChild(svg);
+                
+                this.container.appendChild(line);
+                this.connections.push(line);
+            }
+
+            findNodeIdByPosition(x, y) {
+                let closestNode = null;
+                let minDistance = Infinity;
+                
+                this.nodePositions.forEach((pos, id) => {
+                    const distance = Math.sqrt(Math.pow(pos.x - x, 2) + Math.pow(pos.y - y, 2));
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        closestNode = id;
+                    }
+                });
+                
+                return closestNode;
+            }
+
+            getIconForSkill(name) {
+                if (name.includes('Voltage') || name.includes('Current')) return '⚡';
+                if (name.includes('Technical drawing') || name.includes('BOM')) return '📄';
+                if (name.includes('Cable') || name.includes('routing')) return '🔌';
+                if (name.includes('assembly') || name.includes('mechanical')) return '⚙️';
+                if (name.includes('Ground') || name.includes('EMI')) return '🛡️';
+                if (name.includes('DMM') || name.includes('oscilloscope')) return '📊';
+                return '⚡';
+            }
+
+            addNodeEventListeners(nodeElement, nodeData) {
+                nodeElement.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleNode(nodeElement.id);
+                });
+
+                nodeElement.addEventListener('mouseenter', (e) => {
+                    this.showTooltip(e, nodeData);
+                });
+
+                nodeElement.addEventListener('mouseleave', () => {
+                    this.hideTooltip();
+                });
+
+                nodeElement.addEventListener('mousemove', (e) => {
+                    this.updateTooltipPosition(e);
+                });
+            }
+
+            toggleNode(nodeId) {
+                const nodeData = this.nodePositions.get(nodeId)?.data;
+                const isCoreSkill = nodeData?.type === 'core';
+
+                if (this.expandedNodes.has(nodeId)) {
+                    this.animatingNodes.add(nodeId);
+                    this.collapseNode(nodeId);
+                    if (isCoreSkill && this.currentExpandedCoreSkill === nodeId) {
+                        this.currentExpandedCoreSkill = null;
+                    }
+                } else {
+                    this.animatingNodes.add(nodeId);
+                    
+                    if (isCoreSkill) {
+                        if (this.currentExpandedCoreSkill && this.currentExpandedCoreSkill !== nodeId) {
+                            this.collapseNode(this.currentExpandedCoreSkill);
+                            this.animatingNodes.add(this.currentExpandedCoreSkill);
+                        }
+                        this.currentExpandedCoreSkill = nodeId;
+                    }
+                    
+                    this.expandNode(nodeId);
+                    
+                    if (nodeData?.type === 'micro') {
+                        const parentId = this.nodePositions.get(nodeId)?.parentId;
+                        if (parentId && !this.expandedNodes.has(parentId)) {
+                            this.expandNode(parentId);
+                            this.animatingNodes.add(parentId);
+                            this.currentExpandedCoreSkill = parentId;
+                        }
+                    }
+                }
+                this.recalculateAndRender();
+            }
+
+            expandNode(nodeId) {
+                this.expandedNodes.add(nodeId);
+            }
+
+            collapseNode(nodeId) {
+                this.expandedNodes.delete(nodeId);
+                
+                if (nodeId === this.currentExpandedCoreSkill) {
+                    this.currentExpandedCoreSkill = null;
+                }
+                
+                const toRemove = new Set();
+                this.nodePositions.forEach((pos, id) => {
+                    if (this.isDescendantOf(id, nodeId)) {
+                        toRemove.add(id);
+                    }
+                });
+                
+                toRemove.forEach(id => {
+                    this.expandedNodes.delete(id);
+                });
+            }
+
+            recalculateAndRender() {
+                this.nodePositions.clear();
+                this.calculatePositions();
+                this.renderTree();
+            }
+
+            isDescendantOf(nodeId, ancestorId) {
+                const findPath = (data, targetId, currentPath = []) => {
+                    const currentId = this.generateNodeId(data.name);
+                    const newPath = [...currentPath, currentId];
+                    
+                    if (currentId === targetId) {
+                        return newPath;
+                    }
+                    
+                    if (data.children) {
+                        for (const child of data.children) {
+                            const result = findPath(child, targetId, newPath);
+                            if (result) return result;
+                        }
+                    }
+                    
+                    return null;
+                };
+                
+                const path = findPath(skillsData, nodeId);
+                return path && path.includes(ancestorId);
+            }
+
+            showTooltip(event, nodeData) {
+                const tooltip = this.tooltip;
+                const titleEl = document.getElementById('tooltip-title');
+                const idEl = document.getElementById('tooltip-id');
+                const detailsEl = document.getElementById('tooltip-details');
+                const hintEl = document.getElementById('tooltip-hint');
+                
+                titleEl.textContent = nodeData.name;
+                idEl.textContent = nodeData.skill_id ? `ID: ${nodeData.skill_id}` : '';
+                detailsEl.textContent = nodeData.details || '';
+                
+                if (nodeData.children) {
+                    hintEl.textContent = `Click to ${this.expandedNodes.has(this.generateNodeId(nodeData.name)) ? 'collapse' : 'expand'} • ${nodeData.children.length} sub-skills`;
+                } else {
+                    hintEl.textContent = '';
+                }
+                
+                tooltip.classList.add('show');
+                this.updateTooltipPosition(event);
+            }
+
+            hideTooltip() {
+                this.tooltip.classList.remove('show');
+            }
+
+            updateTooltipPosition(event) {
+                const tooltip = this.tooltip;
+                tooltip.style.left = event.clientX + 'px';
+                tooltip.style.top = (event.clientY - 10) + 'px';
+            }
+
+            generateNodeId(name) {
+                return name.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+            }
+
+            setupEventListeners() {
+                document.addEventListener('click', () => {
+                    this.hideTooltip();
+                });
+
+                window.addEventListener('resize', () => {
+                    this.hideTooltip();
+                    setTimeout(() => {
+                        this.recalculateAndRender();
+                    }, 100);
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new VerticalSkillsMindmap();
+        });
+    </script>
+</body>
+</html>
